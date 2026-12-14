@@ -1,0 +1,123 @@
+# Prometheus alerting rules for the embedding API.
+#
+# Philosophy: page on *symptoms users feel* (errors, latency, unavailability) using SLO burn
+# rates, so alerts fire before users notice in bulk and never for noise. Causes (queue depth,
+# truncation, GPU) are tickets / dashboards, not pages.
+#
+# SLOs (example targets):  availability 99.9% of requests non-5xx  |  p95 latency < 500 ms
+# Burn-rate thresholds follow the Google SRE workbook multi-window method:
+#   14.4x over 1h (and 5m)  -> 2% of the 30-day error budget gone in 1 hour   -> page
+#    6x   over 6h (and 30m) -> 5% of the budget gone in 6 hours               -> page
+#    1x   over 3d           -> on track to exhaust the budget this month      -> ticket
+
+groups:
+  - name: embedding-api.recording
+    rules:
+      - record: embed:request_errors:ratio_rate5m
+        expr: |
+          sum(rate(embed_http_requests_total{route="/v1/embed",status=~"5.."}[5m]))
+          / clamp_min(sum(rate(embed_http_requests_total{route="/v1/embed"}[5m])), 1e-9)
+      - record: embed:request_errors:ratio_rate30m
+        expr: |
+          sum(rate(embed_http_requests_total{route="/v1/embed",status=~"5.."}[30m]))
+          / clamp_min(sum(rate(embed_http_requests_total{route="/v1/embed"}[30m])), 1e-9)
+      - record: embed:request_errors:ratio_rate1h
+        expr: |
+          sum(rate(embed_http_requests_total{route="/v1/embed",status=~"5.."}[1h]))
+          / clamp_min(sum(rate(embed_http_requests_total{route="/v1/embed"}[1h])), 1e-9)
+      - record: embed:request_errors:ratio_rate6h
+        expr: |
+          sum(rate(embed_http_requests_total{route="/v1/embed",status=~"5.."}[6h]))
+          / clamp_min(sum(rate(embed_http_requests_total{route="/v1/embed"}[6h])), 1e-9)
+      - record: embed:request_latency:p95_5m
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(embed_http_request_duration_seconds_bucket{route="/v1/embed"}[5m])))
+
+  - name: embedding-api.alerts
+    rules:
+      # ---------------------------------------------------------------- availability (page)
+      - alert: EmbeddingAPIDown
+        expr: up{job="embedding-api"} == 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "Embedding API target {{ $labels.instance }} is not scrapeable"
+          runbook: "docs/operations.md#api-down"
+
+      - alert: EmbeddingModelNotReady
+        expr: max(embed_model_ready) == 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Model not ready for 5m (stuck loading or failed). No traffic is served."
+          runbook: "docs/operations.md#model-not-ready"
+
+      - alert: EmbeddingErrorBudgetFastBurn
+        expr: |
+          embed:request_errors:ratio_rate1h > (14.4 * 0.001)
+          and embed:request_errors:ratio_rate5m > (14.4 * 0.001)
+        labels: { severity: page }
+        annotations:
+          summary: "5xx ratio {{ $value | humanizePercentage }}: burning 30-day error budget 14x too fast"
+          runbook: "docs/operations.md#error-rate"
+
+      - alert: EmbeddingErrorBudgetSlowBurn
+        expr: |
+          embed:request_errors:ratio_rate6h > (6 * 0.001)
+          and embed:request_errors:ratio_rate30m > (6 * 0.001)
+        labels: { severity: page }
+        annotations:
+          summary: "Sustained elevated 5xx ratio ({{ $value | humanizePercentage }})"
+          runbook: "docs/operations.md#error-rate"
+
+      # ---------------------------------------------------------------- latency (page)
+      - alert: EmbeddingLatencyHigh
+        expr: embed:request_latency:p95_5m > 0.5
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: "p95 latency {{ $value | humanizeDuration }} > 500ms SLO for 10m"
+          runbook: "docs/operations.md#latency"
+
+      # ---------------------------------------------------------------- causes / early warning (ticket)
+      - alert: EmbeddingLoadShedding
+        expr: sum(rate(embed_errors_total{code="overloaded"}[5m])) > 0
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Requests are being rejected with 503 overloaded: scale out replicas"
+
+      - alert: EmbeddingQueueSaturating
+        expr: max(embed_queue_depth) > 1000
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Inference queue >50% of capacity for 5m; latency will follow"
+
+      - alert: EmbeddingInferenceFailures
+        expr: sum(rate(embed_errors_total{code="inference_failed"}[10m])) > 0
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Model forward passes failing (OOM? bad input?). Check logs by request_id."
+
+      - alert: EmbeddingHighTruncationRate
+        expr: |
+          sum(rate(embed_truncated_texts_total[1h])) / clamp_min(sum(rate(embed_texts_total[1h])), 1e-9) > 0.2
+        for: 1h
+        labels: { severity: ticket }
+        annotations:
+          summary: >-
+            {{ $value | humanizePercentage }} of texts exceed 512 tokens and are truncated. No
+            error is raised, but retrieval quality silently degrades: a client should chunk.
+
+      - alert: EmbeddingCanaryFailing
+        expr: embed_canary_success == 0
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: >-
+            Synthetic canary (scripts/canary.py) fails: API answers 200 but embeddings are
+            wrong (bad deploy, model revision or dtype change).
+          runbook: "docs/operations.md#canary"

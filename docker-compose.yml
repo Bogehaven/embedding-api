@@ -1,0 +1,22 @@
+# Local production-like stack: the API (CPU image, model baked in) + Prometheus with the alert
+# rules loaded.   docker compose up --build   ->  API :8000/docs,  Prometheus :9090/alerts
+services:
+  api:
+    build: .
+    image: embedding-api:latest
+    ports: ["8000:8000"]
+    environment:
+      EMBED_LOG_FORMAT: json
+      # EMBED_API_KEYS: '["change-me"]'
+    deploy:
+      resources:
+        limits: { memory: 6g }
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    ports: ["9090:9090"]
+    volumes:
+      - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/alerts.yml:/etc/prometheus/alerts.yml:ro
+    depends_on: [api]
