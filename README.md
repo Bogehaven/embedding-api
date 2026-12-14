@@ -21,7 +21,8 @@ curl -s localhost:8000/v1/embed -H 'content-type: application/json' \
 * **No silent truncation.** Texts over 512 tokens are reported in `usage.truncated`, or rejected
   with `truncate: false`.
 * **Dynamic batching.** Concurrent requests are merged into one forward pass:
-  **3.8x throughput and 3.5x lower p50 latency under load** at no cost to single-request latency
+  **3.4-4.5x throughput and 3.5-4x lower median latency under load**, with no cost to
+  single-request latency; re-measured on a heavily loaded machine the gain was 5.6-6.6x
   ([benchmarks](docs/performance.md)).
 * **Operable.** JSON logs with request ids (and never the input text), Prometheus metrics,
   liveness/readiness probes, SLO burn-rate alerts and a correctness canary
@@ -184,3 +185,4 @@ scripts/loadtest.sh    load test (oha)
 * [docs/operations.md](docs/operations.md): metrics, logs, alerts, canary and runbooks
 * [docs/multi-model.md](docs/multi-model.md): extending to several embedding models
 * [docs/presentation.html](docs/presentation.html): the slide deck for the walkthrough
+* [docs/presentation-guide.md](docs/presentation-guide.md): talk timing, demo script and Q&A prep (Danish)

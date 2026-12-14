@@ -275,7 +275,8 @@
         <tr><td>64 samtidige</td><td>382 ms</td><td><strong>94 ms</strong></td></tr>
       </table>
       <div class="card warn"><p style="font-size:16.5px"><strong>Mål måleren.</strong> Min første benchmark (Python-klient) gik i loft ved ~240 req/s. Server-metrics viste batches på 1,8: det var <em>klienten</em>, der var flaskehalsen. Med <code>oha</code> klarer samme server 650 req/s.</p></div>
-      <p style="font-size:16px; margin-top:14px"><code>max_wait=0</code>: et 5 ms-vindue fordoblede single-request latency og gav ~intet under load, så batching sker opportunistisk.</p>
+      <p style="font-size:15px; margin-top:12px">Gentaget på en <strong>tungt belastet</strong> maskine: absolutte tal lavere, men gevinsten voksede til <strong>5,6–6,6×</strong>.</p>
+      <p style="font-size:15px; margin-top:8px"><code>max_wait=0</code>: et 5 ms-vindue fordoblede single-request latency og gav ~intet under load, så batching sker opportunistisk.</p>
     </div>
   </div>
   <div class="notes">Uden batching er throughput fladt omkring 170 req/s, og latency vokser lineært med køen. Med batching laver GPU'en 4× mere nyttigt arbejde pr. forward pass. Og pointen i den gule boks: se på server-side metrics, før man stoler på et klient-tal.</div>

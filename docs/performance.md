@@ -13,7 +13,7 @@
 > server-side metrics (`embed_batch_size`, `embed_queue_wait_seconds`) before trusting a
 > client-side number.
 
-## Results (GPU, fp16)
+## Results (GPU, fp16, quiet machine)
 
 **Dynamic batching OFF** (`EMBED_BATCH_MAX_SIZE=1`): each request gets its own forward pass.
 
@@ -33,6 +33,22 @@
 
 Without batching, throughput is flat at ~170 req/s and latency grows linearly with queue length.
 With batching, the GPU does ~4x more useful work per pass.
+
+### Re-run under heavy background CPU load
+
+Re-measured later (torch 2.15 + CUDA 13.2) while unrelated processes kept the 16-core host at a
+load average of ~20. Batching OFF and ON ran back-to-back under the same conditions:
+
+| concurrency | OFF req/s | ON req/s | OFF p50 ms | ON p50 ms |
+|---:|---:|---:|---:|---:|
+| 1 | 70 | 66 | 14.3 | 15.2 |
+| 32 | 69 | **385** (5.6x) | 464 | **80** (5.8x lower) |
+| 64 | 64 | **423** (6.6x) | 1000 | **138** (7.3x lower) |
+
+**Takeaway:** absolute numbers depend on the host. The Python HTTP tier is CPU-bound, so a busy
+machine cuts throughput across the board. The *relative* gain from batching is robust, and it
+grows under contention because every avoided forward pass saves CPU as well as GPU time.
+Benchmark on the target hardware, with OFF/ON runs interleaved.
 
 **Why `max_wait_ms = 0`?** A 5 ms batching window doubled single-request latency
 (~6 → ~13 ms) while adding almost nothing under load: when the GPU is busy, requests pile up
