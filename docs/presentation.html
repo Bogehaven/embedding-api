@@ -60,9 +60,15 @@
   .title-slide .meta { margin-top: 56px; font: 15px/1.8 var(--mono); color: var(--ink-3); }
   .rule { height: 4px; width: 72px; background: var(--accent); margin-bottom: 30px; border-radius: 2px; }
   .notes { display: none; }
-  #notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 34vh; overflow: auto; background: #111820ee;
-           color: #e7edf2; font: 16px/1.5 var(--sans); padding: 16px 28px; display: none; z-index: 5; }
+  #notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 45vh; overflow: auto; background: #111820;
+           color: #e7edf2; font: 16px/1.5 var(--sans); padding: 14px 28px 18px; display: none; z-index: 5; }
   #notes.show { display: block; }
+  #notes p { margin: 0 0 8px; max-width: 1100px; font-size: 16px; color: #e7edf2; }
+  #notes b { color: #fff; }
+  #notes .nh { font: 12px var(--mono); color: #9aa6b1; margin-bottom: 8px; }
+  #notes .cue { color: #8fd3b6; font-style: italic; }
+  #notes .q { color: #f1c27d; }
+  #notes code { background: #ffffff1a; color: inherit; }
   #hint { position: fixed; right: 14px; top: 10px; transition: opacity 1s; font: 12px var(--mono); color: #9aa6b1; z-index: 4; }
   @media print {
     @page { size: 1280px 720px; margin: 0; }
@@ -83,7 +89,12 @@
   <h1>Et produktionsklart API<br>til multilingual-e5-large</h1>
   <p class="sub">Fra Hugging Face-model til en service, man trygt kan sætte i drift: korrekt, robust, observerbar og målbart hurtig.</p>
   <div class="meta">FastAPI · PyTorch · Prometheus · Docker<br>github.com/Bogehaven/embedding-api</div>
-  <div class="notes">Velkommen. Jeg viser kort, hvordan jeg har løst opgaven, demonstrerer API'et live, og slutter med de tre ekstra spørgsmål: hurtigere inferens, alarmer og flere modeller. Ca. 8 minutter plus spørgsmål.</div>
+  <div class="notes" data-at="0:00" data-dur="30 s">
+    <p>Tak, fordi I har tid. Opgaven var at bygge et produktionsklart API omkring <b>multilingual-e5-large</b>.</p>
+    <p>Jeg har tolket „produktionsklart“ bredt: ikke bare et endpoint, der svarer, men en service, man trygt kan sætte i drift og drive bagefter.</p>
+    <p>Plan: ca. fem minutter om, hvordan den er bygget, tre minutters live demo, og til sidst de tre ekstra spørgsmål: hurtigere inferens, alarmer og flere modeller. Koden ligger offentligt på GitHub, og CI er grøn, inklusive at Docker-imaget bygges, startes og testes.</p>
+    <p class="cue">→ „Lad mig starte med, hvad jeg forstår ved produktionsklart.“</p>
+  </div>
 </section>
 
 <!-- 2 ---------------------------------------------------------------- -->
@@ -98,7 +109,16 @@
     <div class="card"><h3>Udvidelig</h3><p>Én tydelig søm (<code>EmbeddingModel</code>), så nye modeller og backends ikke kræver API-ændringer.</p></div>
     <div class="card"><h3>Leveret ordentligt</h3><p>Swagger, README, 45 tests, strict typing, CI, Docker-image der bootes og testes i CI.</p></div>
   </div>
-  <div class="notes">Opgaven er et embed-endpoint, men det svære er alt det omkring modellen. Jeg har brugt de seks punkter her som min definition af „færdig“.</div>
+  <div class="notes" data-at="0:30" data-dur="45 s">
+    <p>At kalde modellen er ca. 40 linjer kode. Det svære er alt det omkring den. Jeg har brugt seks kriterier som min definition af „færdig“:</p>
+    <p><b>Korrekt:</b> vektorerne skal være rigtige. E5 kan bruges forkert, uden at noget fejler; det vender jeg tilbage til.<br>
+    <b>Robust:</b> et dårligt input eller en spidsbelastning må ikke vælte en proces med en 2 GB-model i hukommelsen.<br>
+    <b>Observerbar:</b> når noget går galt kl. 3 om natten, skal man kunne se hvad, og helst før brugerne.<br>
+    <b>Hurtig, og målt:</b> alle tal i præsentationen er målt, ikke gættet.<br>
+    <b>Udvidelig:</b> én tydelig søm, så model nummer to ikke kræver ændringer i API'et.<br>
+    <b>Leveret ordentligt:</b> Swagger, README, 45 tests, strict typing, CI og et Docker-image.</p>
+    <p class="cue">→ „Sådan bevæger et request sig gennem systemet.“</p>
+  </div>
 </section>
 
 <!-- 3 ---------------------------------------------------------------- -->
@@ -126,7 +146,14 @@
       <li><strong>Én worker pr. proces</strong> (2,2 GB pr. kopi). Der skaleres horisontalt med replicas.</li>
     </ul>
   </div>
-  <div class="notes">Det vigtigste valg: torch kører i én dedikeret tråd, fodret af en asyncio-kø. Det giver batching på tværs af requests, beskytter event-loopet og giver et naturligt sted at sige nej, når vi er overbelastede.</div>
+  <div class="notes" data-at="1:15" data-dur="60 s">
+    <p>Fra venstre: <b>middleware</b> giver hvert request et id, afviser for store bodies, før de læses, og skriver access-log og metrics. <b>Routen</b> tjekker auth, om modellen er klar, og validerer schemaet. <b>Service-laget</b> er selve use casen: grænser, E5-prefix, token-tælling og timeout.</p>
+    <p>Det vigtigste designvalg er de to bokse til højre: <b>torch kører aldrig i event-loopet.</b> Requests lægges i en asyncio-kø, og én dedikeret inference-tråd tager alt, hvad der ligger i køen, og kører det som én forward pass. Det giver tre ting på én gang:</p>
+    <p>1) event-loopet blokeres aldrig, så health-checks svarer også under load; 2) samtidige requests bliver batchet automatisk; 3) køen er et naturligt sted at sige nej: er den fuld, får klienten 503 med Retry-After i stedet for, at vi går ned.</p>
+    <p>Modellen loader i baggrunden: liveness svarer med det samme, readiness først efter load og warm-up, så Kubernetes ikke sender trafik til en kold pod. Og én worker pr. proces, fordi hver kopi fylder 2,2 GB. Man skalerer med replicas, ikke med uvicorn-workers.</p>
+    <p class="q">Hvis de spørger „hvorfor kun én tråd?“: GPU'en serialiserer arbejdet alligevel. Flere tråde giver bare konkurrence om GPU'en og mindre batches.</p>
+    <p class="cue">→ „Det første krav var korrekthed, og her er E5 lumsk.“</p>
+  </div>
 </section>
 
 <!-- 4 ---------------------------------------------------------------- -->
@@ -152,7 +179,13 @@
       </div>
     </div>
   </div>
-  <div class="notes">Den farligste fejlklasse i en embedding-service er den, der returnerer 200 med forkerte vektorer. Glemt prefix, forkert pooling, lydløs truncation. Derfor har jeg verificeret mod referencen og testet adfærd: finder vi den rigtige passage?</div>
+  <div class="notes" data-at="2:15" data-dur="45 s">
+    <p>Den farligste fejlklasse i en embedding-service er den, der returnerer <b>200 OK med forkerte vektorer</b>. Ingen alarm går. Søgekvaliteten bliver bare langsomt dårligere.</p>
+    <p>E5 har tre klassiske faldgruber. <b>Prefixes:</b> modellen er trænet med „query:“ og „passage:“; glemmer man dem, falder kvaliteten mærkbart. Derfor angiver klienten <code>input_type</code>, og API'et sætter prefixet på. Det kan ikke glemmes. <b>Pooling:</b> mean pooling må kun tage rigtige tokens med, ikke padding, og jeg akkumulerer i fp32. <b>Truncation:</b> over 512 tokens skæres teksten af. Det er aldrig lydløst: det rapporteres i <code>usage.truncated</code> eller afvises, hvis klienten sætter <code>truncate=false</code>.</p>
+    <p>Revisionen er pinnet til et commit-hash, så upstream ikke kan ændre vores vektorer under os.</p>
+    <p>Til højre: jeg har sammenlignet API'et (fp16 på GPU, sorterede batches) med model-kortets fp32-reference. <b>Cosine 1,00000.</b> Og integrationstestene tester adfærd: danske, engelske og tyske spørgsmål skal finde den rigtige danske pensionstekst som nummer ét.</p>
+    <p class="cue">→ „Når input er forkert, skal klienten have et svar, den kan bruge.“</p>
+  </div>
 </section>
 
 <!-- 5 ---------------------------------------------------------------- -->
@@ -181,7 +214,12 @@
       </ul>
     </div>
   </div>
-  <div class="notes">Alle fejl, fra valideringsfejl til en uventet exception, har samme form. Detalje: FastAPI/Pydantic sender som standard det ugyldige input retur i fejlbeskeden. I en pensionskontekst kan det være personoplysninger, så det strippes, og det er der en test for.</div>
+  <div class="notes" data-at="3:00" data-dur="30 s">
+    <p>Alle fejl har samme form, fra en valideringsfejl til en uventet exception. <b><code>code</code> er stabil</b>, så klienter kan programmere mod den; <code>message</code> er til mennesker; <code>request_id</code> fører direkte til loglinjerne.</p>
+    <p>Validering i to lag: statiske regler i Pydantic-schemaet, så de også står i Swagger, og konfigurerbare grænser i service-laget. Body-størrelsen tjekkes, før body'en læses. Ukendte felter afvises: en tastefejl som „normalise“ giver 422 i stedet for stille at blive ignoreret.</p>
+    <p>En detalje, der er vigtig hos jer: <b>Pydantic sender som standard det ugyldige input retur i fejlbeskeden.</b> Hos et pensionsselskab kan det være kundetekst med personoplysninger, så det strippes, og det er der en test for.</p>
+    <p class="cue">→ „Og når noget går galt i drift, skal man kunne se det.“</p>
+  </div>
 </section>
 
 <!-- 6 ---------------------------------------------------------------- -->
@@ -205,7 +243,12 @@
       <tr><td class="mono">model_info{revision,dtype}</td><td>Hvad kører egentlig?</td></tr>
     </table>
   </div>
-  <div class="notes">Metrics er valgt ud fra de spørgsmål, man stiller under en hændelse. Især giver inference-tid vs. kø-tid svaret på, om man skal skalere ud eller kigge på modellen.</div>
+  <div class="notes" data-at="3:30" data-dur="30 s">
+    <p class="q">Kan springes over, hvis tiden er knap: „Det her ser I i demoen om lidt.“</p>
+    <p>Logs er JSON-linjer på stdout med request-id på hver linje, klar til den log-stak, man har. Et upstream <code>X-Request-ID</code> respekteres, så et kald kan følges på tværs af services. <b>Inputtekst logges aldrig:</b> logs bliver kopieret bredere end databaser.</p>
+    <p>Metrics er valgt ud fra de spørgsmål, man stiller under en hændelse. Den vigtigste skelnen er <b>inference-tid versus kø-tid</b>: vokser kø-tiden, skal man skalere ud; vokser inference-tiden, skal man kigge på modellen eller hardwaren. Og <code>model_info</code> viser, hvilken revision og dtype der faktisk kører.</p>
+    <p class="cue">→ „Lad mig vise det kørende.“ (skift til browser)</p>
+  </div>
 </section>
 
 <!-- 7 ---------------------------------------------------------------- -->
@@ -230,7 +273,16 @@
   → API        localhost:8000/docs
   → Prometheus localhost:9090/alerts</pre>
   </div>
-  <div class="notes">Skift til terminal og browser. scripts/demo.sh kører trinene i rækkefølge med en pause mellem hvert. Fallback hvis live-demoen driller: Swagger og /metrics virker også mod Docker-imaget.</div>
+  <div class="notes" data-at="4:00" data-dur="3 min">
+    <p><b>1. Swagger (/docs):</b> „Dokumentationen genereres fra de samme Pydantic-modeller, som validerer, så den kan ikke glide væk fra koden.“ Fold <code>POST /v1/embed</code> ud, vis <code>input_type</code>, <code>truncate</code> og fejlkoderne. <i>Try it out</i> → 200, 1024 dimensioner.</p>
+    <p><b>2. Terminal, scripts/demo.sh</b> (Enter mellem trin). Trin 1, <code>/v1/models</code>: „Man kan altid se, hvad der kører: pinnet revision, cuda, float16.“</p>
+    <p><b>3. Cross-lingual søgning:</b> „Et engelsk spørgsmål om sygdom finder den danske tekst om invaliditetsdækning (0,80), og et tysk spørgsmål finder folkepensionsalderen (0,86). Ingen oversættelse, ét fælles vektorrum.“</p>
+    <p><b>4. Fejl:</b> „Tom tekst og en tastefejl giver begge fejl i ét svar, med request_id. For lang tekst med <code>truncate=false</code> → <code>input_too_long</code> med antal tokens; med default → 200 og <code>truncated: [1]</code>.“</p>
+    <p><b>5. Logs:</b> find request-id'et fra trin 4 i serverloggen: „samme id i svaret og i loggen“.</p>
+    <p><b>6. /metrics og canary:</b> „422'erne ses i <code>embed_errors_total</code>. Canary'en tester ikke, om servicen svarer, men om den svarer <i>rigtigt</i>.“</p>
+    <p class="q">Hvis noget driller: bliv rolig, vis Swagger og /metrics, og sig, at det samme kører i CI mod Docker-imaget.</p>
+    <p class="cue">→ „Tilbage til slides: hvor hurtigt er det?“</p>
+  </div>
 </section>
 
 <!-- 8 ---------------------------------------------------------------- -->
@@ -279,7 +331,14 @@
       <p style="font-size:15px; margin-top:8px"><code>max_wait=0</code>: et 5 ms-vindue fordoblede single-request latency og gav ~intet under load, så batching sker opportunistisk.</p>
     </div>
   </div>
-  <div class="notes">Uden batching er throughput fladt omkring 170 req/s, og latency vokser lineært med køen. Med batching laver GPU'en 4× mere nyttigt arbejde pr. forward pass. Og pointen i den gule boks: se på server-side metrics, før man stoler på et klient-tal.</div>
+  <div class="notes" data-at="7:00" data-dur="45 s">
+    <p>Grå er uden batching, grøn er med. <b>Med én klient er der ingen forskel</b> (5,6 ms), så batching koster intet, når der ikke er load.</p>
+    <p>Uden batching ligger throughput fladt omkring 170 req/s uanset antal klienter, og latency vokser lineært med køen. Med batching når vi 575 og 650 req/s, og median-latency ved 64 samtidige falder fra 382 til 94 ms. <b>Ca. 4×</b>, fordi GPU'en laver mere nyttigt arbejde pr. forward pass.</p>
+    <p><b>Den gule boks er min yndlingshistorie:</b> min første benchmark brugte en Python-klient og gik i loft ved 240 req/s. Server-metrics viste en gennemsnitlig batchstørrelse på 1,8: serveren ventede på klienten. Med <code>oha</code> klarede samme server 650. Lektien: kig på server-side metrics, før man stoler på et klient-tal.</p>
+    <p>Jeg prøvede også et batching-vindue på 5 ms. Det fordoblede latency for enkelte requests og gav næsten intet under load, så batching sker opportunistisk: tråden tager det, der ligger i køen, når den bliver ledig.</p>
+    <p class="q">Hvis de spørger om CPU: ca. 110 ms p50 for ét request og ca. 18 req/s ved 16 samtidige på min CPU. Det rækker til lav volumen; ellers GPU eller ONNX/INT8.</p>
+    <p class="cue">→ „Hvad kunne man så gøre for at gøre det endnu hurtigere?“</p>
+  </div>
 </section>
 
 <!-- 9 ---------------------------------------------------------------- -->
@@ -308,7 +367,12 @@
       </ul>
     </div>
   </div>
-  <div class="notes">Kvantisering og mindre modeller er reelle gevinster, men de ændrer vektorerne. Derfor skal de besluttes på en eval af recall på vores egne danske data, ikke på fornemmelser.</div>
+  <div class="notes" data-at="7:45" data-dur="20-25 s">
+    <p>Til venstre det, der allerede er i koden: fp16, dynamisk batching og længde-sorterede micro-batches, så korte tekster ikke paddes op til den længste. Attention er kvadratisk i længden, så det betyder noget.</p>
+    <p>Til højre næste skridt, sorteret efter værdi pr. indsats. <b>Først en cache på content-hash:</b> modellen er deterministisk, så cachen er eksakt, og i en RAG-pipeline bliver de samme dokumenter embeddet igen og igen. Så batching efter token-budget i stedet for antal tekster. Derefter ONNX Runtime eller OpenVINO med INT8 på CPU, typisk 2-3×.</p>
+    <p><b>Men:</b> kvantisering og mindre modeller ændrer vektorerne. De skal besluttes ud fra en recall-eval på vores egne danske data, ikke på fornemmelser.</p>
+    <p class="cue">→ „Spørgsmål to: hvordan opdager man fejl før brugerne?“</p>
+  </div>
 </section>
 
 <!-- 10 --------------------------------------------------------------- -->
@@ -335,7 +399,12 @@
     <li><strong>Readiness styrer trafik</strong>; ved deploy: canary-rollout med automatisk rollback på samme PromQL.</li>
     <li><strong>Runbooks</strong> linket fra hver alarm (<code>docs/operations.md</code>).</li>
   </ul>
-  <div class="notes">Metrics fanger at noget er nede eller langsomt. Canary'en fanger at noget er forkert. Det er den, jeg ville prioritere for en embedding-service, fordi fejlene ellers først opdages, når søgekvaliteten er dårlig.</div>
+  <div class="notes" data-at="8:05" data-dur="20-25 s">
+    <p>Tre lag. <b>Til venstre: page på symptomer</b>, altså fejlrate og latency mod et SLO, med multi-window burn rates fra Googles SRE-bog. Hurtige ved store udfald og stille ved enkelte blips, så ingen vækkes forgæves.</p>
+    <p><b>I midten det, jeg ville prioritere højest: en korrektheds-canary.</b> Hvert minut sender den kendte danske og engelske spørgsmål og tjekker, at den rigtige passage rangerer først. Den fanger de fejl, der returnerer 200: forkert revision, glemt prefix. Den kører også i CI mod Docker-imaget.</p>
+    <p>Til højre årsags-alarmer, der bliver til tickets, ikke pages. Fx truncation-rate over 20 %, som betyder, at en klient burde chunke sine tekster. Hver alarm linker til en runbook.</p>
+    <p class="cue">→ „Og det sidste spørgsmål: flere modeller.“</p>
+  </div>
 </section>
 
 <!-- 11 --------------------------------------------------------------- -->
@@ -360,7 +429,13 @@
       <tr><td><strong>C</strong></td><td>Dette API som gateway → TEI / Triton</td><td>Høj volumen, mange modeller pr. GPU</td></tr>
     </table>
   </div>
-  <div class="notes">Det vigtigste her er ikke routing, men at vektorrum ikke må blandes. Et modelskift er en datamigrering. Valget af model bør afgøres med en eval på vores egne data; Scandinavian Embedding Benchmark er et godt offentligt udgangspunkt.</div>
+  <div class="notes" data-at="8:25" data-dur="20-25 s">
+    <p>API'et er allerede forberedt: et <code>model</code>-felt, <code>/v1/models</code>, et <code>EmbeddingModel</code>-protocol og et registry med én batcher pr. model. <code>prepare()</code> skjuler model-specifik formatering som E5's prefixes.</p>
+    <p><b>Den vigtigste pointe er den gule boks:</b> vektorer fra forskellige modeller, eller bare forskellige revisioner, er inkompatible rum. Man kan ikke sammenligne dem. Gem derfor model og revision ved hver vektor, og behandl et modelskift som en datamigrering: kør side om side, backfill, skift alias.</p>
+    <p>I produktion ville jeg som udgangspunkt køre <b>én deployment pr. model bag en router</b> på model-feltet, med isoleret skalering og rollout. Ved høj volumen kan API'et blive en tynd gateway foran TEI eller Triton.</p>
+    <p class="q">Modelvalg: afgøres af en eval på egne data. Scandinavian Embedding Benchmark er et godt offentligt udgangspunkt.</p>
+    <p class="cue">→ „Til sidst: hvordan ved jeg, at alt det her virker?“</p>
+  </div>
 </section>
 
 <!-- 12 --------------------------------------------------------------- -->
@@ -377,7 +452,11 @@
     <li><strong>Docker:</strong> CPU-torch, model indbygget på pinnet revision, <code>HF_HUB_OFFLINE</code>, non-root, healthcheck.</li>
     <li><strong>Reproducerbart:</strong> <code>uv.lock</code> med separate CPU/CUDA-builds (<code>uv sync --extra cpu|gpu</code>).</li>
   </ul>
-  <div class="notes">Fake-modellen er muliggjort af protocol-sømmen, så hele HTTP-stakken kan testes på to sekunder uden torch. De langsomme tests tester adfærd, ikke floats.</div>
+  <div class="notes" data-at="8:45" data-dur="20 s">
+    <p><b>39 hurtige tests mod en fake-model.</b> Det kan lade sig gøre, fordi protocol-sømmen lader mig teste hele HTTP-stakken på to sekunder uden torch. <b>Seks integrationstests mod den rigtige model</b>, som tester adfærd (finder vi den rigtige passage?), ikke floats. mypy strict og ruff med security-regler.</p>
+    <p>CI kører det hele og bygger til sidst Docker-imaget, starter det og kører canary'en mod det. Imaget har modellen indbygget på den pinnede revision, kører offline og som non-root.</p>
+    <p class="cue">→ „Så for at opsummere …“</p>
+  </div>
 </section>
 
 <!-- 13 --------------------------------------------------------------- -->
@@ -387,12 +466,17 @@
   <h1>Korrekt, robust, observerbar,<br>og målt hurtig.</h1>
   <p class="sub">Næste skridt i en rigtig drift: auth via platformen (Entra ID / gateway), OpenTelemetry-tracing, Helm-chart med HPA på kø-dybde, og en dansk retrieval-eval i CI.</p>
   <div class="meta">README · docs/architecture.md · docs/performance.md · docs/operations.md · docs/multi-model.md<br>Spørgsmål?</div>
-  <div class="notes">Tak. Jeg vil gerne høre, hvordan I kører modeller i dag, og hvor I ville trykke hårdest på det her design.</div>
+  <div class="notes" data-at="9:05" data-dur="20 s">
+    <p>Kort sagt: <b>korrekt, robust, observerbar og målt hurtig.</b></p>
+    <p>I en rigtig drift hos jer ville næste skridt være auth via platformen, altså Entra ID eller en API-gateway i stedet for mine statiske API-nøgler, plus OpenTelemetry-tracing, et Helm-chart med autoscaling på kø-dybde og en dansk retrieval-eval i CI, så modelskift bliver målbare.</p>
+    <p>Tak. <b>Jeg vil gerne høre, hvordan I kører modeller i dag, og hvor I ville trykke hårdest på det her design.</b></p>
+    <p class="q">Stop her, og lad dem tale. Svar på sandsynlige spørgsmål: docs/presentation-guide.md.</p>
+  </div>
 </section>
 
 </div>
 <div id="notes"></div>
-<div id="hint">← → navigér · N noter · F fuldskærm</div>
+<div id="hint">← → navigér · N noter · P talervindue · F fuldskærm</div>
 <script>
 (() => {
   const slides = [...document.querySelectorAll('.slide')];
@@ -411,21 +495,73 @@
     st.style.transformOrigin = '0 0';
     st.style.left = '50%'; st.style.top = '50%';
   }
+  const title = s => (s.querySelector('h1, h2')?.textContent || '').replace(/\s+/g, ' ').trim();
+  const head = (n) => {
+    const nt = slides[n].querySelector('.notes');
+    return (n + 1) + ' / ' + slides.length + ' · ' + title(slides[n]) +
+      (nt ? ' · start ' + nt.dataset.at + ' · ' + nt.dataset.dur : '');
+  };
+  const body = n => slides[n].querySelector('.notes')?.innerHTML || '';
+
+  // Presenter window (P): notes, timer and next slide in a separate window, so a shared screen shows only the slide.
+  let pw = null, t0 = Date.now();
+  const PCSS = `body{margin:0;background:#111820;color:#e7edf2;font:22px/1.5 system-ui,sans-serif;padding:20px 32px}
+    #bar{display:flex;justify-content:space-between;align-items:baseline;gap:20px;font:15px ui-monospace,monospace;color:#9aa6b1;border-bottom:1px solid #2a3541;padding-bottom:10px}
+    #clock{font:600 34px ui-monospace,monospace;color:#fff;cursor:pointer}#cur{font-weight:700;color:#fff;font-size:26px;margin:14px 0 10px}
+    p{margin:0 0 12px}.cue{color:#8fd3b6;font-style:italic}.q{color:#f1c27d}code{background:#ffffff1a;padding:1px 5px;border-radius:4px}
+    #next{margin-top:18px;border-top:1px solid #2a3541;padding-top:10px;font-size:16px;color:#9aa6b1}
+    #all section{break-inside:avoid;margin-bottom:22px}#all h3{margin:0 0 6px;font-size:16px;font-family:ui-monospace,monospace}
+    button{font:14px system-ui;background:#2a3541;color:#e7edf2;border:0;border-radius:6px;padding:6px 10px;cursor:pointer}
+    @media print{body{background:#fff;color:#000;font-size:13px}#live,button{display:none}.cue{color:#0b6e4f}.q{color:#8a5a00}}`;
+  function fmt(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function paint() {
+    if (!pw || pw.closed) return;
+    const d = pw.document;
+    d.getElementById('pos').textContent = head(i);
+    d.getElementById('cur').textContent = title(slides[i]);
+    d.getElementById('body').innerHTML = body(i);
+    d.getElementById('next').textContent = i + 1 < slides.length ? 'Næste: ' + head(i + 1) : 'Sidste slide';
+  }
+  function openPresenter() {
+    if (pw && !pw.closed) { pw.focus(); return; }
+    pw = window.open('', 'embed-presenter', 'width=980,height=760');
+    if (!pw) { notes.classList.add('show'); return; }  // popup blocked: fall back to the overlay
+    const all = slides.map((s, n) => '<section><h3>' + head(n) + '</h3>' + body(n) + '</section>').join('');
+    pw.document.write('<!DOCTYPE html><html lang="da"><head><meta charset="utf-8"><title>Talernoter</title><style>' + PCSS +
+      '</style></head><body><div id="live"><div id="bar"><span id="pos"></span><span><span id="clock" title="Klik for at nulstille">0:00</span> ' +
+      '<button id="pr">Udskriv alle noter</button></span></div><div id="cur"></div><div id="body"></div><div id="next"></div></div>' +
+      '<div id="all" style="display:none">' + all + '</div></body></html>');
+    pw.document.close();
+    t0 = Date.now();
+    pw.document.getElementById('clock').onclick = () => { t0 = Date.now(); tick(); };
+    pw.document.getElementById('pr').onclick = () => {
+      const a = pw.document.getElementById('all'), l = pw.document.getElementById('live');
+      a.style.display = 'block'; l.style.display = 'none'; pw.print(); a.style.display = 'none'; l.style.display = 'block';
+    };
+    pw.addEventListener('keydown', onKey);
+    paint(); tick();
+  }
+  function tick() { if (pw && !pw.closed) pw.document.getElementById('clock').textContent = fmt(Date.now() - t0); }
+  setInterval(tick, 1000);
+
   function show(n) {
     i = Math.max(0, Math.min(slides.length - 1, n));
     slides.forEach((s, k) => s.classList.toggle('active', k === i));
-    const nt = slides[i].querySelector('.notes');
-    notes.textContent = nt ? nt.textContent : '';
+    notes.innerHTML = '<div class="nh">' + head(i) + '</div>' + body(i);
+    notes.scrollTop = 0;
+    paint();
     history.replaceState(null, '', '#' + (i + 1));
   }
-  addEventListener('keydown', e => {
+  function onKey(e) {
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { show(i + 1); e.preventDefault(); }
     else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { show(i - 1); e.preventDefault(); }
     else if (e.key === 'Home') show(0);
     else if (e.key === 'End') show(slides.length - 1);
     else if (e.key === 'n' || e.key === 'N') notes.classList.toggle('show');
+    else if (e.key === 'p' || e.key === 'P') openPresenter();
     else if (e.key === 'f' || e.key === 'F') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); }
-  });
+  }
+  addEventListener('keydown', onKey);
   addEventListener('click', e => { if (e.target.closest('a')) return; show(i + (e.clientX > innerWidth / 3 ? 1 : -1)); });
   addEventListener('resize', fit);
   fit(); show(i);

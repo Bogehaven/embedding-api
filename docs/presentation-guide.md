@@ -1,7 +1,17 @@
 # Præsentationsguide (5-10 min + spørgsmål)
 
 Slides: [`presentation.html`](presentation.html). Åbn i en browser: `←/→` navigér, `N` talernoter,
-`F` fuldskærm, `Ctrl+P` → PDF.
+`P` talervindue, `F` fuldskærm, `Ctrl+P` → PDF.
+
+**Talernoter.** Hver slide har et fuldt manuskript med starttid og varighed. Grøn kursiv er
+overgangen til næste slide; gul er backup (svar på oplagte spørgsmål, eller hvad man kan springe
+over), som ikke skal siges. Læst ordret varer manuskriptet ca. 9-10 min plus demoen, så **brug de
+fede sætninger som den korte version**; resten er til, hvis der er tid eller de spørger.
+
+**Ved skærmdeling** (Teams/Zoom): del kun slide-vinduet/fanen og tryk `P`. Talervinduet åbner i
+et separat vindue med noter, ur (klik for at nulstille) og næste slide, og piletasterne virker
+også derfra. `Udskriv alle noter` giver en papirudgave som backup. `N` viser noterne *på* sliden,
+så brug kun den, når du ikke deler skærm.
 
 ## Tidsplan (~9 min)
 
