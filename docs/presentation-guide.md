@@ -1,34 +1,32 @@
-# Præsentationsguide (5-10 min + spørgsmål)
+# Præsentationsguide (~8 min + spørgsmål)
 
 Slides: [`presentation.html`](presentation.html). Åbn i en browser: `←/→` navigér, `N` talernoter,
 `P` talervindue, `F` fuldskærm, `Ctrl+P` → PDF.
 
-**Talernoter.** Hver slide har et fuldt manuskript med starttid og varighed. Grøn kursiv er
-overgangen til næste slide; gul er backup (svar på oplagte spørgsmål, eller hvad man kan springe
-over), som ikke skal siges. Læst ordret varer manuskriptet ca. 9-10 min plus demoen, så **brug de
-fede sætninger som den korte version**; resten er til, hvis der er tid eller de spørger.
+**Talernoter.** Hver slide har et kort manuskript med starttid og varighed. Grøn kursiv er
+overgangen til næste slide; gul er backup (svar på oplagte spørgsmål), som ikke skal siges.
+Manuskriptet tager ca. 4½ min plus 3 min demo. De fede sætninger er det, der skal med, hvis
+tiden presser.
 
 **Ved skærmdeling** (Teams/Zoom): del kun slide-vinduet/fanen og tryk `P`. Talervinduet åbner i
 et separat vindue med noter, ur (klik for at nulstille) og næste slide, og piletasterne virker
 også derfra. `Udskriv alle noter` giver en papirudgave som backup. `N` viser noterne *på* sliden,
 så brug kun den, når du ikke deler skærm.
 
-## Tidsplan (~9 min)
+## Tidsplan (~8 min)
 
 | Tid | Slide | Budskab i én sætning |
 |---|---|---|
-| 0:00 | 1 Titel | Fra model til en service, man trygt kan sætte i drift. |
-| 0:30 | 2 Opgaven | Mine seks kriterier for „produktionsklart“. |
-| 1:15 | 3 Arkitektur | Torch kører i én tråd bag en asyncio-kø, så batching og back-pressure følger med. |
-| 2:15 | 4 Korrekthed | De farlige fejl returnerer 200; prefixes og truncation er gjort umulige at glemme. |
-| 3:00 | 5 Fejl | Én fejlkontrakt, stabile koder, request-id, intet kundeindhold i svar eller logs. |
-| 3:30 | 6 Logs/metrics | Metrics valgt efter de spørgsmål, man stiller under en hændelse. |
-| 4:00 | **7 Demo** | Live, ~3 min (se nedenfor). |
-| 7:00 | 8 Performance | ~4× throughput, målt; og historien om at måle måleren. |
-| 7:45 | 9-11 Ekstra | Hurtigere inferens · alarmer + canary · flere modeller (vektorrum må ikke blandes). |
-| 8:45 | 12-13 | Kvalitet/CI og næste skridt → spørgsmål. |
+| 0:00 | 1 Titel | At kalde modellen er 40 linjer; det svære er alt det omkring. |
+| 0:20 | 2 Arkitektur | Torch kører i én tråd bag en kø, så batching og back-pressure følger med. |
+| 1:05 | 3 Korrekthed | De farlige fejl returnerer 200; prefix og truncation kan ikke glemmes. |
+| 1:45 | 4 Fejl, logs, metrics | Ét fejlformat, ingen persondata, inference- vs. kø-tid. |
+| 2:25 | **5 Demo** | Live, ~3 min (se nedenfor). |
+| 5:25 | 6 Performance | ~4× throughput, målt; og historien om at måle måleren. |
+| 6:05 | 7 Ekstra | Cache + eval-gated kvantisering · korrektheds-canary · vektorrum må ikke blandes. |
+| 7:05 | 8 Opsummering | Tests/CI, næste skridt → spørgsmål. |
 
-Hvis tiden er knap: spring slide 6 over (vises i demoen) og tag 9-11 hurtigt.
+Der er ~2 min luft til 10 min. Hvis demoen trækker ud, så tag slide 7 på 30 sekunder: kun de fede punkter.
 
 ## Før præsentationen (tjekliste)
 
