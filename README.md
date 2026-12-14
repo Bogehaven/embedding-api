@@ -1,5 +1,7 @@
 # Embedding API: multilingual-e5-large
 
+[![CI](https://github.com/Bogehaven/embedding-api/actions/workflows/ci.yml/badge.svg)](https://github.com/Bogehaven/embedding-api/actions/workflows/ci.yml)
+
 A production-ready HTTP API that serves
 [`intfloat/multilingual-e5-large`](https://huggingface.co/intfloat/multilingual-e5-large)
 (1024-dim multilingual embeddings, 100+ languages incl. Danish) with FastAPI.
