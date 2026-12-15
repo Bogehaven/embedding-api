@@ -1,4 +1,4 @@
-# Præsentationsguide (~8 min + spørgsmål)
+# Præsentationsguide (~6½ min + spørgsmål)
 
 Slides: [`presentation.html`](presentation.html). Åbn i en browser: `←/→` navigér, `N` talernoter,
 `P` talervindue, `F` fuldskærm, `Ctrl+P` → PDF.
@@ -13,7 +13,7 @@ et separat vindue med noter, ur (klik for at nulstille) og næste slide, og pile
 også derfra. `Udskriv alle noter` giver en papirudgave som backup. `N` viser noterne *på* sliden,
 så brug kun den, når du ikke deler skærm.
 
-## Tidsplan (~8 min)
+## Tidsplan (~6½ min)
 
 | Tid | Slide | Budskab i én sætning |
 |---|---|---|
@@ -23,10 +23,9 @@ så brug kun den, når du ikke deler skærm.
 | 1:45 | 4 Fejl, logs, metrics | Ét fejlformat, ingen persondata, inference- vs. kø-tid. |
 | 2:25 | **5 Demo** | Live, ~3 min ([trin for trin](#demo-trin-for-trin-3-min)). |
 | 5:25 | 6 Performance | ~4× throughput, målt; og historien om at måle måleren. |
-| 6:05 | 7 Ekstra | Cache + eval-gated kvantisering · korrektheds-canary · vektorrum må ikke blandes. |
-| 7:05 | 8 Opsummering | Tests/CI, næste skridt → spørgsmål. |
+| 6:05 | 7 Opsummering | Tests/CI, næste skridt → spørgsmål. |
 
-Der er ~2 min luft til 10 min. Hvis demoen trækker ud, så tag slide 7 på 30 sekunder: kun de fede punkter.
+Slidet om de tre ekstra spørgsmål er skjult (`data-hidden` i `presentation.html`). Svar på dem mundtligt, hvis de spørger; se svarene nedenfor.
 
 ## Før præsentationen (tjekliste)
 

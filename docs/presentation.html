@@ -19,6 +19,7 @@
   .slide { position: absolute; inset: 0; background: var(--paper); padding: 64px 80px 56px;
            display: none; flex-direction: column; }
   .slide.active { display: flex; }
+  .slide[data-hidden] { display: none !important; }
   .kicker { font: 600 15px/1 var(--mono); letter-spacing: .02em; color: var(--accent); margin-bottom: 18px; }
   h1 { font-size: 54px; line-height: 1.08; letter-spacing: -.02em; font-weight: 700; }
   h2 { font-size: 38px; line-height: 1.15; letter-spacing: -.015em; font-weight: 700; margin-bottom: 28px; }
@@ -273,12 +274,12 @@
       <li><b>Kig på server-metrics før du stoler på et klient-tal</b></li>
     </ul>
     <p class="q">RTX 3060, fp16. CPU ~110 ms p50. 5 ms-vindue fordoblede single-latency → batching opportunistisk. Belastet maskine: 5,6–6,6×.</p>
-    <p class="cue">→ „Så til de tre ekstra spørgsmål.“</p>
+    <p class="cue">→ „For at opsummere …“</p>
   </div>
 </section>
 
 <!-- 7 ---------------------------------------------------------------- -->
-<section class="slide">
+<section class="slide" data-hidden>
   <div class="kicker">06 · DE TRE EKSTRA SPØRGSMÅL</div>
   <h2>Hastighed, alarmer og flere modeller</h2>
   <div class="grid3 big3">
@@ -326,7 +327,7 @@
   <p class="sub" style="max-width:1100px">45 tests · mypy strict · CI der bygger, starter og canary-tester Docker-imaget.</p>
   <p class="sub" style="margin-top:12px; max-width:1100px">Næste skridt: auth via Entra ID/gateway, OpenTelemetry, Helm + autoscaling på kø-dybde, dansk retrieval-eval i CI.</p>
   <div class="meta">github.com/Bogehaven/embedding-api<br>Spørgsmål?</div>
-  <div class="notes" data-at="7:05" data-dur="30 s">
+  <div class="notes" data-at="6:05" data-dur="30 s">
     <ul>
       <li><b>Korrekt, robust, observerbar, målt hurtig</b></li>
       <li>39 hurtige tests + 6 mod rigtig model · CI starter Docker-imaget og kører canary</li>
@@ -342,7 +343,7 @@
 <div id="hint">← → navigér · N noter · P talervindue · F fuldskærm</div>
 <script>
 (() => {
-  const slides = [...document.querySelectorAll('.slide')];
+  const slides = [...document.querySelectorAll('.slide:not([data-hidden])')];
   const notes = document.getElementById('notes');
   let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
   slides.forEach((s, n) => {
