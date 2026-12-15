@@ -278,9 +278,29 @@
   </div>
 </section>
 
-<!-- 7 ---------------------------------------------------------------- -->
-<section class="slide" data-hidden>
-  <div class="kicker">06 · DE TRE EKSTRA SPØRGSMÅL</div>
+<!-- 8 ---------------------------------------------------------------- -->
+<section class="slide title-slide">
+  <div class="kicker">OPSUMMERING</div>
+  <div class="rule"></div>
+  <h1>Korrekt, robust, observerbar,<br>og målt hurtig.</h1>
+  <p class="sub" style="max-width:1100px">45 tests · mypy strict · CI der bygger, starter og canary-tester Docker-imaget.</p>
+  <p class="sub" style="margin-top:12px; max-width:1100px">Næste skridt: auth via Entra ID/gateway, OpenTelemetry, Helm + autoscaling på kø-dybde, dansk retrieval-eval i CI.</p>
+  <div class="meta">github.com/Bogehaven/embedding-api<br>Spørgsmål?</div>
+  <div class="notes" data-at="6:05" data-dur="30 s">
+    <ul>
+      <li><b>Korrekt, robust, observerbar, målt hurtig</b></li>
+      <li>39 hurtige tests + 6 mod rigtig model · CI starter Docker-imaget og kører canary</li>
+      <li>Næste: platform-auth, tracing, autoscaling på kø-dybde, dansk retrieval-eval</li>
+      <li><b>Tak. Hvordan kører I modeller i dag, og hvor ville I trykke hårdest?</b></li>
+    </ul>
+    <p class="q">Stop her, og lad dem tale. Spørger de til hurtigere inferens, alarmer eller flere modeller: tryk → til ekstra-slidet.</p>
+  </div>
+</section>
+
+<!-- ===== EKSTRA (efter opsummeringen, tælles ikke med) ===== -->
+<!-- EKSTRA ---------------------------------------------------------------- -->
+<section class="slide" data-extra>
+  <div class="kicker">EKSTRA · HVIS DE SPØRGER</div>
   <h2>Hastighed, alarmer og flere modeller</h2>
   <div class="grid3 big3">
     <div class="card">
@@ -308,33 +328,14 @@
       </ul>
     </div>
   </div>
-  <div class="notes" data-at="6:05" data-dur="60 s">
+  <div class="notes" data-at="Q&amp;A" data-dur="efter behov">
     <ul>
       <li><b>Hurtigere:</b> fp16 + batching i koden · næste: cache på content-hash (eksakt) · kvantisering kun efter recall-eval</li>
       <li><b>Alarmer:</b> burn-rate på 5xx + p95 · <b>korrektheds-canary hvert minut</b> fanger fejl der giver 200</li>
       <li><b>Flere modeller:</b> model-felt + registry klar · prod: én deployment pr. model bag router</li>
       <li><b>Vektorer fra forskellige modeller kan ikke sammenlignes</b> → gem model + revision · modelskift = re-index</li>
     </ul>
-    <p class="cue">→ „For at opsummere …“</p>
-  </div>
-</section>
-
-<!-- 8 ---------------------------------------------------------------- -->
-<section class="slide title-slide">
-  <div class="kicker">OPSUMMERING</div>
-  <div class="rule"></div>
-  <h1>Korrekt, robust, observerbar,<br>og målt hurtig.</h1>
-  <p class="sub" style="max-width:1100px">45 tests · mypy strict · CI der bygger, starter og canary-tester Docker-imaget.</p>
-  <p class="sub" style="margin-top:12px; max-width:1100px">Næste skridt: auth via Entra ID/gateway, OpenTelemetry, Helm + autoscaling på kø-dybde, dansk retrieval-eval i CI.</p>
-  <div class="meta">github.com/Bogehaven/embedding-api<br>Spørgsmål?</div>
-  <div class="notes" data-at="6:05" data-dur="30 s">
-    <ul>
-      <li><b>Korrekt, robust, observerbar, målt hurtig</b></li>
-      <li>39 hurtige tests + 6 mod rigtig model · CI starter Docker-imaget og kører canary</li>
-      <li>Næste: platform-auth, tracing, autoscaling på kø-dybde, dansk retrieval-eval</li>
-      <li><b>Tak. Hvordan kører I modeller i dag, og hvor ville I trykke hårdest?</b></li>
-    </ul>
-    <p class="q">Stop her, og lad dem tale.</p>
+    <p class="cue">→ „Andre spørgsmål?“</p>
   </div>
 </section>
 
@@ -344,12 +345,14 @@
 <script>
 (() => {
   const slides = [...document.querySelectorAll('.slide:not([data-hidden])')];
+  const mainCount = slides.filter(s => !s.hasAttribute('data-extra')).length;
+  const num = n => slides[n].hasAttribute('data-extra') ? 'Ekstra' : (n + 1) + ' / ' + mainCount;
   const notes = document.getElementById('notes');
   let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1), 10) || 1) - 1));
   slides.forEach((s, n) => {
     const f = document.createElement('div');
     f.className = 'foot';
-    f.innerHTML = '<span>Embedding-API · multilingual-e5-large</span><span>' + (n + 1) + ' / ' + slides.length + '</span>';
+    f.innerHTML = '<span>Embedding-API · multilingual-e5-large</span><span>' + num(n) + '</span>';
     s.appendChild(f);
   });
   function fit() {
@@ -362,8 +365,8 @@
   const title = s => (s.querySelector('h1, h2')?.textContent || '').replace(/\s+/g, ' ').trim();
   const head = (n) => {
     const nt = slides[n].querySelector('.notes');
-    return (n + 1) + ' / ' + slides.length + ' · ' + title(slides[n]) +
-      (nt ? ' · start ' + nt.dataset.at + ' · ' + nt.dataset.dur : '');
+    return num(n) + ' · ' + title(slides[n]) +
+      (nt ? ' · ' + (slides[n].hasAttribute('data-extra') ? '' : 'start ') + nt.dataset.at + ' · ' + nt.dataset.dur : '');
   };
   const body = n => slides[n].querySelector('.notes')?.innerHTML || '';
 

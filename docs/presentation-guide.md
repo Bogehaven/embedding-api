@@ -25,7 +25,7 @@ så brug kun den, når du ikke deler skærm.
 | 5:25 | 6 Performance | ~4× throughput, målt; og historien om at måle måleren. |
 | 6:05 | 7 Opsummering | Tests/CI, næste skridt → spørgsmål. |
 
-Slidet om de tre ekstra spørgsmål er skjult (`data-hidden` i `presentation.html`). Svar på dem mundtligt, hvis de spørger; se svarene nedenfor.
+Slidet om de tre ekstra spørgsmål ligger som **ekstra-slide efter opsummeringen** og tælles ikke med (der står „Ekstra“ i hjørnet). Spørger de til hurtigere inferens, alarmer eller flere modeller, så tryk → fra opsummeringen.
 
 ## Før præsentationen (tjekliste)
 
