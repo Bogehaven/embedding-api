@@ -21,7 +21,7 @@ så brug kun den, når du ikke deler skærm.
 | 0:20 | 2 Arkitektur | Torch kører i én tråd bag en kø, så batching og back-pressure følger med. |
 | 1:05 | 3 Korrekthed | De farlige fejl returnerer 200; prefix og truncation kan ikke glemmes. |
 | 1:45 | 4 Fejl, logs, metrics | Ét fejlformat, ingen persondata, inference- vs. kø-tid. |
-| 2:25 | **5 Demo** | Live, ~3 min (se nedenfor). |
+| 2:25 | **5 Demo** | Live, ~3 min ([trin for trin](#demo-trin-for-trin-3-min)). |
 | 5:25 | 6 Performance | ~4× throughput, målt; og historien om at måle måleren. |
 | 6:05 | 7 Ekstra | Cache + eval-gated kvantisering · korrektheds-canary · vektorrum må ikke blandes. |
 | 7:05 | 8 Opsummering | Tests/CI, næste skridt → spørgsmål. |
@@ -42,22 +42,69 @@ curl -s localhost:8000/health/ready                            # {"status":"read
   og brug `scripts/demo.sh`, som kun kræver curl.
 * Kør `scripts/demo.sh` én gang før mødet; det varmer også GPU'en op.
 
-## Demo (~3 min)
+## Demo trin for trin (~3 min)
 
-1. **Swagger `/docs`**: fold `POST /v1/embed` ud. Vis feltbeskrivelserne (`input_type`,
-   `truncate`) og fejlkoderne. *Try it out* med eksemplet → 200, 1024 dimensioner.
-2. **Terminal, `scripts/demo.sh`** (Enter mellem trin):
-   * Trin 1: `/v1/models` viser pinnet revision, `cuda`, `float16`.
-   * Trin 3, cross-lingual søgning. Forventet:
-     * "What happens if I can no longer work due to illness?" → **Invaliditetsdækning** (0.800)
-     * "Ab welchem Alter bekomme ich die dänische Volksrente?" → **Folkepensionsalderen** (0.856)
-     * "Hvor længe får jeg udbetalt min ratepension?" → **Ratepension** (0.919)
-   * Trin 4a: tom tekst + `"normalise"`-tastefejl → 422 med begge fejl og `request_id`.
-   * Trin 4b/4c: ~1000 tokens med `truncate=false` → `input_too_long`; med default → 200 og
-     `usage.truncated: [1]`.
-   * Trin 5: `/metrics` viser 422'erne under `embed_errors_total{code=...}`.
-   * Trin 6: canary → `"ok"`.
-3. **Bonus hvis tid:** vis serverloggen og find request-id'et fra 4a; samme id i svaret og i loggen.
+Tallene nedenfor er fra en rigtig kørsel (GPU). På CPU er scorerne de samme, kun svartiderne er højere.
+
+**Opsætning før mødet**
+
+1. Terminal A (serveren, logs gemmes også i en fil):
+   `LD_LIBRARY_PATH=/run/opengl-driver/lib uv run embedding-api 2>&1 | tee /tmp/api.log`
+2. Terminal B (repo-mappen, stor font): `curl -s localhost:8000/health/ready` → `{"status":"ready"}`.
+   Kør `scripts/demo.sh` én gang for at varme op, og ryd så skærmen med `clear`.
+3. Browser: `localhost:8000/docs` i en fane ved siden af slides.
+
+**1. Swagger UI** (`/docs`, ~40 s)
+* Fold `POST /v1/embed` ud. Peg på `input_type` (query/passage), `truncate` og listen af
+  svarkoder: 200, 401, 404, 413, 422, 503, 504.
+* *Try it out* → *Execute* med det udfyldte eksempel (dansk + engelsk spørgsmål).
+  Forventet: **200**, `"dimensions": 1024`, `"usage": {"prompt_tokens": 22, "truncated": []}`.
+* Sig: *„Swagger genereres fra de samme Pydantic-modeller, som validerer requests, så
+  dokumentationen kan ikke glide væk fra koden.“*
+
+**2. Hvad kører?** (terminal B: `scripts/demo.sh`, trin 1, ~10 s)
+* `/v1/models` viser revision `3d7cfbd…`, `"device": "cuda"`, `"dtype": "float16"`.
+* Sig: *„Man kan altid se præcis hvilken model og revision, der kører; den er pinnet.“*
+* Trin 2 (embed) er det samme som i Swagger: tryk bare Enter.
+
+**3. Cross-lingual søgning** (trin 3, ~40 s)
+* Fire danske tekster: folkepension, ratepension, invaliditetsdækning og en om kaffe (støj).
+* Forventet, bedste match først:
+  * EN „What happens if I can no longer work due to illness?“ → **Invaliditetsdækning, 0.800**
+  * DE „Ab welchem Alter bekomme ich die dänische Volksrente?“ → **Folkepensionsalderen, 0.856**
+  * DA „Hvor længe får jeg udbetalt min ratepension?“ → **Ratepension, 0.919**
+* Sig: *„Ingen oversættelse: engelske og tyske spørgsmål finder de danske svar, fordi alle
+  sprog ligger i samme vektorrum. Klienten siger query eller passage; API'et sætter E5's prefix på.“*
+
+**4. Fejl** (trin 4a-4c, ~40 s)
+* 4a: blank tekst + tastefejlen `"normalise"` → **422 `validation_error`** med *begge* fejl i
+  ét svar. Peg på `request_id`, og at den blanke tekst ikke sendes retur.
+* 4b: ~1000 tokens med `"truncate": false` → **422 `input_too_long`**, `"tokens": 1085, "max_tokens": 512`.
+* 4c: samme tekst med default → **200**, `"truncated": [1]`.
+* Sig: *„Truncation sker aldrig lydløst: enten afvist, eller rapporteret i svaret.“*
+
+**5. Samme request-id i loggen** (~15 s)
+* Kopiér `request_id` fra 4a og kør i terminal B: `grep <id> /tmp/api.log`
+* Forventet: to JSON-linjer, `"msg": "validation failed"` og access-loggen med `"status": 422`.
+* Sig: *„Supporten kan gå fra en fejlbesked direkte til loglinjerne, og der står ingen kundetekst i loggen.“*
+
+**6. Metrics og canary** (trin 5-6, ~20 s)
+* `/metrics`: `embed_errors_total{code="validation_error"} 1` og `{code="input_too_long"} 1`,
+  `embed_truncated_texts_total 1`, `embed_model_info{…revision…}`.
+* Canary → `{"canary": "ok", …}`.
+* Sig: *„Canary'en tester ikke om servicen svarer, men om den svarer rigtigt. Den kører hvert
+  minut i drift og i CI mod Docker-imaget.“*
+
+Tilbage til slides (slide 6, performance).
+
+**Hvis noget går galt**
+* **Swagger-siden er blank:** den henter JS/CSS fra et CDN og kræver internet. Spring direkte til
+  `scripts/demo.sh`, som kun bruger curl.
+* **`/health/ready` giver 503:** modellen loader stadig (det tager 5-10 s). Vent, og sig, at det er
+  readiness-proben, der virker.
+* **GPU'en driller:** genstart uden `LD_LIBRARY_PATH`; serveren falder selv tilbage til CPU.
+  Scorerne er de samme, svarene bare langsommere (~110 ms).
+* **Tiden er knap:** spring trin 5 (loggen) og metrics over, og vis kun canary'en.
 
 ## Sandsynlige spørgsmål, og korte svar
 
